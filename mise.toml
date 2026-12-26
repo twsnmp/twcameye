@@ -1,0 +1,37 @@
+[tools]
+go = "1.27"
+
+[env]
+GOEXPERIMENT = "simd"
+
+[tasks.dev]
+description = "Run Wails v3 FluidUI desktop dev mode"
+run = "wails3 task dev"
+
+[tasks.build]
+description = "Build desktop binary"
+run = "wails3 task build"
+
+[tasks.test]
+description = "Run Go tests"
+run = "go test -tags wgpu24 ./..."
+
+[tasks.vet]
+description = "Run go vet"
+run = "go vet ./..."
+
+[tasks.shot]
+description = "Capture headless FluidUI screenshot"
+run = "wails3 task shot"
+
+[tasks.constructor]
+description = "Open FluidUI visual editor / live inspector"
+run = "wails3 task constructor"
+
+[tasks.clear]
+description = "Remove build artifacts"
+run = "rm -rf bin/ dist/ build/bin/"
+
+[tasks.release-mac]
+description = "Build, sign, and notarize macOS Universal release"
+run = "./scripts/release-mac.sh"

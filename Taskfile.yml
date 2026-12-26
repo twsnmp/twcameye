@@ -1,0 +1,67 @@
+version: '3'
+
+vars:
+  APP_NAME: "twcameye"
+  BIN_DIR: "bin"
+  # Target OS for build/package/run. Defaults to the host OS, and is overridden
+  # by `wails3 build GOOS=...` (or the GOOS env var) for cross-compilation.
+  GOOS: '{{.GOOS | default OS}}'
+
+includes:
+  common: ./build/Taskfile.yml
+  windows: ./build/windows/Taskfile.yml
+  darwin: ./build/darwin/Taskfile.yml
+  linux: ./build/linux/Taskfile.yml
+
+tasks:
+  build:
+    summary: Builds the application
+    cmds:
+      - task: "{{.GOOS}}:build"
+
+  package:
+    summary: Packages a production build of the application
+    cmds:
+      - task: "{{.GOOS}}:package"
+
+  run:
+    summary: Runs the application
+    env:
+      FRONTEND_DEVSERVER_URL: ""
+    cmds:
+      - task: "{{.GOOS}}:run"
+
+  dev:
+    summary: Runs the application in development mode
+    env:
+      GOEXPERIMENT: simd
+    cmds:
+      - wails3 dev -config ./build/config.yml
+
+  shot:
+    summary: Captures a headless FluidUI screenshot for layout verification
+    deps:
+      - task: "{{.GOOS}}:build"
+        vars:
+          DEV: "true"
+    env:
+      GOEXPERIMENT: simd
+      WAILS_SHOT: '{{.OUT | default "shot.png"}}'
+      WAILS_SHOT_DARK: '{{.DARK | default "1"}}'
+      WAILS_SHOT_WIDTH: '{{.WIDTH | default "1440"}}'
+      WAILS_SHOT_HEIGHT: '{{.HEIGHT | default "900"}}'
+      TWCAMEYE_DB_PATH: '{{.DB_PATH | default "/tmp/twcameye-shot.db"}}'
+    cmds:
+      - '"./{{.BIN_DIR}}/{{.APP_NAME}}{{exeExt}}"'
+
+  constructor:
+    summary: Launches FluidUI visual editor / live inspector
+    env:
+      GOEXPERIMENT: simd
+    cmds:
+      - wails3 constructor
+
+  install:msix:tools:
+    summary: Installs tools required for Windows MSIX packaging
+    cmds:
+      - task: windows:install:msix:tools

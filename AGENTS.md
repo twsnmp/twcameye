@@ -19,36 +19,47 @@
 
 ## 2. ビルド・実行・検証コマンド
 
+ツールチェーン（Go 1.27）と環境変数（`GOEXPERIMENT=simd`）は `mise.toml` で管理し、デスクトップ各 OS（macOS / Windows / Linux）のビルド・パッケージングは `Taskfile.yml` および `build/*/Taskfile.yml`（`-tags wgpu24` 有効）で行う。
+
 ```bash
+# ツールチェーンのセットアップ
+mise install
+
 # Wails CLI バージョン確認（v3.2.0 以上）
 wails3 version
 
-# 開発起動（ホットリロード）
-wails3 dev
+# 開発起動（ホットリロード / GOEXPERIMENT=simd, -tags wgpu24）
+mise run dev
+
+# デスクトップバイナリビルド（本番: -tags production,wgpu24）
+mise run build
+
+# 静的解析・ユニットテスト実行（-tags wgpu24）
+mise run vet
+mise run test
 
 # ビジュアルエディタ / ライブインスペクタ起動
-wails3 constructor
-
-# ユニットテスト実行
-go test ./...
-
-# SIMD 有効化ビルド（対応環境）
-GOEXPERIMENT=simd go build ./...
-
-# WebGPU 有効化ビルド（tensai GPU 推論検証時）
-go build -tags wgpu24 ./...
+mise run constructor
 
 # ヘッドレス UI スクリーンショット撮影（CI / レイアウト確認用）
-wails3 shot
+mise run shot
+
+# ビルド成果物の削除
+mise run clear
+
+# macOS Universal パッケージのビルド・署名・公証
+mise run release-mac
 ```
+
+プラットフォーム別の個別ビルド・パッケージングは `wails3 task` で実行する（例: `wails3 task darwin:package:universal`, `wails3 task windows:build ARCH=amd64`, `wails3 task linux:build ARCH=amd64`）。Windows / Linux のリリースビルドと GitHub Release 作成は `.github/workflows/release.yml` で自動化されている。
 
 ## 3. 作業フローとフェーズ進行ルール
 
 - `SPEC.md` の **Phase 1 → Phase 2 → Phase 3 → Phase 4** の順序で進め、前フェーズの受け入れ確認が完了するまで次フェーズの実装を混ぜないこと。
 - 変更ごとに以下を実行し、失敗した状態で完了報告しないこと。
-  1. `go vet ./...`
-  2. `go test ./...`
-  3. UI 変更を含む場合は `wails3 shot` で描画確認を行う（または確認手順を明示する）。
+  1. `mise run vet`（または `go vet ./...`）
+  2. `mise run test`（または `go test -tags wgpu24 ./...`）
+  3. UI 変更を含む場合は `mise run shot`（`wails3 shot`）で描画確認を行う（または確認手順を明示する）。
 - FluidUI や `mattn/tensai` の実験的仕様に起因する制約・不具合に当たった場合は、勝手に WebView へ切り替えたり外部 CLI 依存へ逃げたりせず、発生したエラーと回避案をユーザーに報告して判断を仰ぐこと。
 
 ## 4. コーディング規約

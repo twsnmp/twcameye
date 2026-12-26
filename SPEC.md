@@ -25,7 +25,8 @@ PC に保存されたドライブレコーダー動画（および防犯カメ�
 
 | 領域 | 採用技術 | 制約・方針 |
 | :--- | :--- | :--- |
-| 言語 | Go（最新安定版、必要に応じ `GOEXPERIMENT=simd`） | 単一バイナリ出力、外部 CLI 依存禁止 |
+| 言語・ツールチェーン | Go 1.27（`GOEXPERIMENT=simd`、`mise.toml` で管理） | 単一バイナリ出力、外部 CLI 依存禁止、Node.js 不要 |
+| ビルド・パッケージング | `mise` + `Taskfile.yml` + `build/` + GitHub Actions | デスクトップ専用（macOS Universal / Windows / Linux）。`-tags wgpu24` / `VERSION` 埋め込みに対応。macOS 署名・公証は `scripts/release-mac.sh` で実施 |
 | UI フレームワーク | **Wails v3.2.0 + FluidUI** | 実験的機能であることを前提にフル採用。`wails3 init -n twcameye -t fluid-starter` をベースに構築 |
 | ローカル AI コア | `github.com/mattn/tensai` | テキスト LLM 推論、埋め込み（Embedding）、音声理解（Qwen2-Audio）、および GPU オプション（`-tags wgpu24` / `wgpu`） |
 | 外部 AI 連携 | HTTP Client（標準 `net/http`） | Gemini API / OpenAI 互換 API（Ollama / llama-server 等のローカル VLM 含む）を `VisionProvider` / `LLMProvider` として実装 |
@@ -42,6 +43,18 @@ PC に保存されたドライブレコーダー動画（および防犯カメ�
 ```text
 twcameye/
 ├── main.go                     # Wails v3 アプリ起動・FluidUI ウィンドウ構成
+├── mise.toml                   # Go 1.27 / GOEXPERIMENT=simd / 開発タスク定義
+├── Taskfile.yml                # Wails v3 デスクトップ向けルートタスク定義
+├── build/                      # Wails v3 ビルド設定・プラットフォーム別 Taskfile / メタデータ
+│   ├── config.yml              # アプリ情報・FluidUI dev_mode 設定
+│   ├── Taskfile.yml            # 共通ビルドタスク（go mod tidy / アイコン生成）
+│   ├── darwin/                 # macOS ビルド・Universal バイナリ・.app / .dmg 設定
+│   ├── windows/                # Windows ビルド・.syso / NSIS / MSIX 設定
+│   └── linux/                  # Linux ビルド・.desktop / AppImage / nfpm 設定
+├── scripts/
+│   └── release-mac.sh          # macOS Universal ビルド・コード署名・Apple 公証スクリプト
+├── .github/workflows/
+│   └── release.yml             # Windows / Linux リリースビルド ＆ GitHub Release 自動化
 ├── internal/
 │   ├── model/                  # ドメインモデル（Project, CameraSource, VideoFile, FrameHit, EvidenceItem, SearchQuery）
 │   ├── store/                  # bbolt 永続化層（プロジェクト・カメラ・解析結果・ベクトル・設定）
@@ -169,9 +182,9 @@ Wails v3.2.0 の **FluidUI**（Borealis / Australis テーマ、ダークモー�
 AI エージェントは以下のフェーズ順に実装し、各フェーズ完了時にビルド・テスト・UI 確認を行うこと。
 
 ### Phase 1: Wails 3.2 FluidUI 基盤 ＆ 日本語・動画再生 PoC
-- `wails3 init -n twcameye -t fluid-starter` でプロジェクト雛形を作成。
+- 既存の `mise.toml` / `Taskfile.yml` / `build/` ビルド構成を活かしつつ、`wails3 init -n twcameye -t fluid-starter` を参考にプロジェクト雛形（`go.mod` / `main.go`）を構築。
 - FluidUI の Docking Panels レイアウト（5エリア構成）、日本語フォント表示、Video コンポーネントでのローカル MP4 再生、`bbolt` ストア初期化を実装。
-- `wails3 shot` でメイン画面のスクリーンショットを出力し、レイアウト崩れがないことを確認。
+- `mise run shot`（`wails3 shot`）でメイン画面のスクリーンショットを出力し、レイアウト崩れがないことを確認。
 
 ### Phase 2: 動画取り込み・Pure Go メタデータ抽出・候補フレーム生成
 - フォルダ内動画の一括スキャン、`CameraSource` 管理、撮影日時・GPS 抽出（`internal/video/mp4meta.go`）、SHA-256 算出を実装。

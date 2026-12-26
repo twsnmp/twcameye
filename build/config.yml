@@ -1,0 +1,43 @@
+# This file contains the configuration for this project.
+# When you update `info` or `fileAssociations`, run `wails3 task common:update:build-assets` to update the assets.
+# Note that this will overwrite any changes you have made to the assets.
+version: '3'
+
+# This information is used to generate the build assets.
+info:
+  companyName: "TWSNMP" # The name of the company
+  productName: "twCamEye" # The name of the application
+  productIdentifier: "com.twsnmp.twcameye" # The unique product identifier
+  description: "Local-First AI Video Investigation Desktop Application" # The application description
+  copyright: "© 2026, twise labo" # Copyright text
+  comments: "Dashcam & Security Camera AI Investigation Tool" # Comments
+  version: "0.1.0" # The application version
+
+# Dev mode configuration (FluidUI Pure Go — no web frontend dev server)
+dev_mode:
+  root_path: .
+  log_level: warn
+  debounce: 1000
+  ignore:
+    dir:
+      - .git
+      - .task
+      - bin
+      - dist
+    file:
+      - .DS_Store
+      - .gitignore
+      - .gitkeep
+      - "*_test.go"
+    watched_extension:
+      - "*.go"
+    git_ignore: true
+  executes:
+    - cmd: wails3 build DEV=true
+      type: blocking
+    - cmd: wails3 task run
+      type: primary
+      exit_policy: shutdown
+
+# File Associations
+fileAssociations: []
